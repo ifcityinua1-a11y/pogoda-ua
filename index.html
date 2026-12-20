@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Погода в Україні — Прогноз погоди по містах на сьогодні, 7 та 14 днів</title>
+    <meta name="description" content="Точний прогноз погоди в Україні: Київ, Львів, Івано-Франківськ, Харків, Одеса та інші міста. Погодинний прогноз, вітер у м/с, опади, тиск та прогноз на 14 днів.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+                    colors: {
+                        sky: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(180deg, #e0f2fe 0%, #f8fafc 280px, #f1f5f9 100%);
+            min-height: 100vh;
+            color: #0f172a;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .accordion-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.28s ease-out; }
+        .accordion-item.open .accordion-content { grid-template-rows: 1fr; }
+        .accordion-inner { overflow: hidden; }
+        .glass-card { background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.8); }
+        .weather-hero-gradient { background: linear-gradient(135deg, #0284c7 0%, #0369a1 55%, #1e40af 100%); }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        .article-content h2 { font-size: 1.5rem; font-weight: 700; color: #0f172a; margin-top: 1.5rem; margin-bottom: 0.75rem; }
+        .article-content p { margin-bottom: 1rem; line-height: 1.75; color: #334155; }
+        .article-content ul { list-style-type: disc; margin-left: 1.5rem; margin-bottom: 1rem; color: #334155; }
+        .article-content a { color: #0284c7; text-decoration: underline; font-weight: 500; }
+        .article-content blockquote { border-left: 4px solid #0ea5e9; padding: 0.75rem 1rem; font-style: italic; color: #475569; margin: 1.25rem 0; background: #f8fafc; border-radius: 0 0.75rem 0.75rem 0; }
+    </style>
+</head>
+<body class="flex flex-col antialiased">
+    <header class="sticky top-0 z-40 glass-card border-b border-slate-200/70 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <a href="#/" class="flex items-center gap-2.5 shrink-0">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                    </div>
+                    <div class="leading-tight hidden sm:block">
+                        <span class="block font-bold text-slate-900 text-base">Погода в Україні</span>
+                        <span class="block text-[11px] font-medium text-sky-700">Прогноз на 7 та 14 днів</span>
+                    </div>
+                </a>
+                <div class="relative flex-1 max-w-md">
+                    <input type="text" id="header-search-input" placeholder="Пошук міста (Львів, Київ...)" autocomplete="off" class="w-full px-4 py-2 text-sm bg-slate-100 border border-slate-200 focus:bg-white focus:border-sky-500 rounded-xl outline-none">
+                    <div id="header-search-results" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden z-50 max-h-72 overflow-y-auto"></div>
+                </div>
+                <nav class="hidden md:flex items-center gap-1 shrink-0">
+                    <a href="#/" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Головна</a>
+                    <a href="#/pogoda/ivano-frankivsk" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Міста</a>
+                    <a href="#/oblasti" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Області</a>
+                    <a href="#/statti" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Статті</a>
+                    <a href="#/admin" class="px-3 py-2 rounded-lg text-sm font-medium text-indigo-600 hover:bg-indigo-50">Адмінка</a>
+                    <a href="#/pro-sait" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Про проєкт</a>
+                </nav>
+                <button id="mobile-menu-btn" class="md:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">☰</button>
+            </div>
+            <div id="mobile-menu" class="hidden md:hidden pb-3 pt-1 border-t border-slate-100 flex flex-col gap-1">
+                <a href="#/" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Головна</a>
+                <a href="#/pogoda/ivano-frankivsk" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Івано-Франківськ</a>
+                <a href="#/oblasti" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Області</a>
+                <a href="#/statti" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Статті</a>
+                <a href="#/admin" class="px-3 py-2 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50">Адмінка (SEO)</a>
+                <a href="#/pro-sait" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Про проєкт</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="app-root" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
+
+    <footer class="mt-12 border-t border-slate-200/80 bg-white/80">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-slate-600">
+            <div>© 2026 Погода в Україні · Дані: Open-Meteo (CC BY 4.0) · Автор: Юрій Михайлович</div>
+            <div class="flex flex-wrap gap-4">
+                <a href="#/" class="hover:text-sky-700">Головна</a>
+                <a href="#/statti" class="hover:text-sky-700">Статті</a>
+                <a href="#/admin" class="text-indigo-600 font-medium">Адмінка</a>
+                <a href="#/pro-sait" class="hover:text-sky-700">CC BY 4.0</a>
+            </div>
+        </div>
+    </footer>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg"></div>
+
+    <script>
+        const CITIES_UA = [
+            { slug: 'kyiv', name_uk: 'Київ', oblast: 'Київська область', lat: 50.4501, lon: 30.5234, population: 2952301, isCenter: true },
+            { slug: 'kharkiv', name_uk: 'Харків', oblast: 'Харківська область', lat: 49.9935, lon: 36.2304, population: 1421125, isCenter: true },
+            { slug: 'odesa', name_uk: 'Одеса', oblast: 'Одеська область', lat: 46.4825, lon: 30.7233, population: 1010537, isCenter: true },
+            { slug: 'dnipro', name_uk: 'Дніпро', oblast: 'Дніпропетровська область', lat: 48.4647, lon: 35.0462, population: 968502, isCenter: true },
+            { slug: 'lviv', name_uk: 'Львів', oblast: 'Львівська область', lat: 49.8397, lon: 24.0297, population: 717273, isCenter: true },
+            { slug: 'zaporizhzhia', name_uk: 'Запоріжжя', oblast: 'Запорізька область', lat: 47.8388, lon: 35.1396, population: 710052, isCenter: true },
+            { slug: 'mykolaiv', name_uk: 'Миколаїв', oblast: 'Миколаївська область', lat: 46.9750, lon: 31.9946, population: 470011, isCenter: true },
+            { slug: 'vinnytsia', name_uk: 'Вінниця', oblast: 'Вінницька область', lat: 49.2331, lon: 28.4682, population: 369739, isCenter: true },
+            { slug: 'poltava', name_uk: 'Полтава', oblast: 'Полтавська область', lat: 49.5883, lon: 34.5514, population: 279593, isCenter: true },
+            { slug: 'chernihiv', name_uk: 'Чернігів', oblast: 'Чернігівська область', lat: 51.4982, lon: 31.2893, population: 282747, isCenter: true },
+            { slug: 'cherkasy', name_uk: 'Черкаси', oblast: 'Черкаська область', lat: 49.4444, lon: 32.0598, population: 269836, isCenter: true },
+            { slug: 'khmelnytskyi', name_uk: 'Хмельницький', oblast: 'Хмельницька область', lat: 49.4230, lon: 26.9871, population: 274452, isCenter: true },
+            { slug: 'chernivtsi', name_uk: 'Чернівці', oblast: 'Чернівецька область', lat: 48.2921, lon: 25.9358, population: 264298, isCenter: true },
+            { slug: 'zhytomyr', name_uk: 'Житомир', oblast: 'Житомирська область', lat: 50.2547, lon: 28.6587, population: 261624, isCenter: true },
+            { slug: 'sumy', name_uk: 'Суми', oblast: 'Сумська область', lat: 50.9077, lon: 34.7981, population: 256474, isCenter: true },
+            { slug: 'rivne', name_uk: 'Рівне', oblast: 'Рівненська область', lat: 50.6199, lon: 26.2516, population: 243873, isCenter: true },
+            { slug: 'ivano-frankivsk', name_uk: 'Івано-Франківськ', oblast: 'Івано-Франківська область', lat: 48.9226, lon: 24.7111, population: 238196, isCenter: true },
+            { slug: 'ternopil', name_uk: 'Тернопіль', oblast: 'Тернопільська область', lat: 49.5535, lon: 25.5948, population: 225004, isCenter: true },
+            { slug: 'lutsk', name_uk: 'Луцьк', oblast: 'Волинська область', lat: 50.7472, lon: 25.3254, population: 215986, isCenter: true },
+            { slug: 'kropyvnytskyi', name_uk: 'Кропивницький', oblast: 'Кіровоградська область', lat: 48.5079, lon: 32.2623, population: 219676, isCenter: true },
+            { slug: 'uzhhorod', name_uk: 'Ужгород', oblast: 'Закарпатська область', lat: 48.6208, lon: 22.2879, population: 115449, isCenter: true },
+            { slug: 'kalush', name_uk: 'Калуш', oblast: 'Івано-Франківська область', lat: 49.0139, lon: 24.3736, population: 65088, isCenter: false },
+            { slug: 'kolomyia', name_uk: 'Коломия', oblast: 'Івано-Франківська область', lat: 48.5306, lon: 25.0403, population: 60821, isCenter: false },
+            { slug: 'yaremche', name_uk: 'Яремче', oblast: 'Івано-Франківська область', lat: 48.4480, lon: 24.5570, population: 8004, isCenter: false },
+            { slug: 'bukovel', name_uk: 'Буковель', oblast: 'Івано-Франківська область', lat: 48.3536, lon: 24.4143, population: 3500, isCenter: false }
+        ];
+
+        const WEATHER_CODES_UK = {
+            0: 'Ясно', 1: 'Переважно ясно', 2: 'Мінлива хмарність', 3: 'Хмарно',
+            45: 'Туман', 51: 'Мряка', 61: 'Невеликий дощ', 63: 'Помірний дощ', 65: 'Сильний дощ',
+            71: 'Невеликий сніг', 73: 'Сніг', 75: 'Сильний сніг', 80: 'Злива', 95: 'Гроза'
+        };
+
+        const CACHE_TTL_MS = 15 * 60 * 1000;
+        const FAVORITES_KEY = 'ua_weather_favorites';
+        const ARTICLES_KEY = 'ua_weather_articles_v1';
+        const ARTICLE_CATEGORIES = ['Новини погоди', 'SEO-стаття', 'Поради', 'Клімат', 'Партнерський матеріал'];
+
+        const DEFAULT_ARTICLES = [
+            {
+                id: 'art-1',
+                title: 'Як читати прогноз погоди та не потрапити під дощ',
+                slug: 'yak-chytaty-prohnoz-pohody',
+                category: 'Поради',
+                excerpt: 'Що означають відсотки ймовірності опадів, вітер у м/с та температура «відчувається як».',
+                seoTitle: 'Як читати прогноз погоди в Україні',
+                seoDescription: 'Поради синоптиків щодо прогнозу на 7 та 14 днів.',
+                tags: ['погода', 'поради'],
+                content: '<p>Перевіряйте погодинну стрічку перед поїздкою. Вітер до 5 м/с комфортний, а понад 10 м/с потребує теплого верхнього одягу.</p>',
+                date: '2026-12-18',
+                status: 'published'
+            }
+        ];
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.remove('hidden');
+            clearTimeout(window.__tt);
+            window.__tt = setTimeout(() => t.classList.add('hidden'), 2500);
+        }
+
+        function escapeHtml(s) {
+            return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function transliterateUk(text) {
+            const map = { а:'a',б:'b',в:'v',г:'h',ґ:'g',д:'d',е:'e',є:'ye',ж:'zh',з:'z',и:'y',і:'i',ї:'yi',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',щ:'shch',ь:'',ю:'yu',я:'ya',' ':'-' };
+            return (text || '').toLowerCase().split('').map(c => map[c] !== undefined ? map[c] : c).join('').replace(/[^a-z0-9-]/g,'').replace(/-+/g,'-').replace(/^-|-$/g,'');
+        }
+
+        function getFavorites() { try { return JSON.parse(localStorage.getItem(FAVORITES_KEY)) || []; } catch { return []; } }
+        function toggleFavorite(slug) {
+            let f = getFavorites();
+            if (f.includes(slug)) f = f.filter(x => x !== slug); else f.unshift(slug);
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(f.slice(0, 10)));
+            return f.includes(slug);
+        }
+
+        function getArticles() {
+            try {
+                const raw = localStorage.getItem(ARTICLES_KEY);
+                if (!raw) { localStorage.setItem(ARTICLES_KEY, JSON.stringify(DEFAULT_ARTICLES)); return [...DEFAULT_ARTICLES]; }
+                return JSON.parse(raw);
+            } catch { return [...DEFAULT_ARTICLES]; }
+        }
+        function saveArticles(list) { localStorage.setItem(ARTICLES_KEY, JSON.stringify(list)); }
+
+        const weatherProvider = {
+            async getCityWeather(city, force = false) {
+                const key = `ua_w_${city.slug}`;
+                if (!force) {
+                    try {
+                        const raw = localStorage.getItem(key);
+                        if (raw) {
+                            const p = JSON.parse(raw);
+                            if (Date.now() - p.ts < CACHE_TTL_MS) return { ...p.data, ts: p.ts };
+                        }
+                    } catch {}
+                }
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,wind_speed_10m_max,precipitation_probability_max&wind_speed_unit=ms&timezone=Europe%2FKyiv&forecast_days=14`;
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error();
+                    const j = await res.json();
+                    const start = Math.max(0, j.hourly.time.findIndex(t => t >= j.current.time.slice(0, 13)));
+                    const data = {
+                        current: {
+                            temp: Math.round(j.current.temperature_2m),
+                            feelsLike: Math.round(j.current.apparent_temperature),
+                            humidity: j.current.relative_humidity_2m,
+                            precip: j.current.precipitation,
+                            code: j.current.weather_code,
+                            wind: j.current.wind_speed_10m,
+                            pressureMm: Math.round(j.current.surface_pressure * 0.750062)
+                        },
+                        hourly: j.hourly.time.slice(start, start + 24).map((t, i) => ({
+                            time: t,
+                            temp: Math.round(j.hourly.temperature_2m[start + i]),
+                            pop: j.hourly.precipitation_probability[start + i] ?? 0,
+                            code: j.hourly.weather_code[start + i]
+                        })),
+                        daily: j.daily.time.map((d, i) => ({
+                            date: d,
+                            code: j.daily.weather_code[i],
+                            tMax: Math.round(j.daily.temperature_2m_max[i]),
+                            tMin: Math.round(j.daily.temperature_2m_min[i]),
+                            windMax: j.daily.wind_speed_10m_max[i] ?? 0,
+                            popMax: j.daily.precipitation_probability_max[i] ?? 0,
+                            sunrise: j.daily.sunrise[i]?.split('T')[1] || '08:00',
+                            sunset: j.daily.sunset[i]?.split('T')[1] || '16:15'
+                        }))
+                    };
+                    const ts = Date.now();
+                    localStorage.setItem(key, JSON.stringify({ ts, data }));
+                    return { ...data, ts };
+                } catch {
+                    return {
+                        ts: Date.now(),
+                        current: { temp: -1, feelsLike: -4, humidity: 80, precip: 0, code: 3, wind: 3.5, pressureMm: 760 },
+                        hourly: Array.from({ length: 24 }, (_, i) => ({ time: `${String(i).padStart(2,'0')}:00`, temp: -1, pop: 15, code: 3 })),
+                        daily: Array.from({ length: 14 }, (_, i) => ({ date: `2026-12-${String(20+i).padStart(2,'0')}`, code: 3, tMax: 1, tMin: -4, windMax: 4, popMax: 20, sunrise: '08:05', sunset: '16:12' }))
+                    };
+                }
+            }
+        };
+
+        const fmtT = t => t > 0 ? `+${t}°` : `${t}°`;
+        const root = document.getElementById('app-root');
+
+        async function renderHome() {
+            const centers = CITIES_UA.filter(c => c.isCenter);
+            const articles = getArticles().filter(a => a.status === 'published').slice(0, 3);
+            root.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <section class="weather-hero-gradient rounded-3xl p-6 sm:p-10 text-white shadow-lg">
+                        <h1 class="text-3xl sm:text-4xl font-extrabold">Точна погода в Україні по містах</h1>
+                        <p class="text-sky-100 mt-2 text-sm sm:text-base">Прогноз на сьогодні, 24 години, 7 та 14 днів (Open-Meteo API).</p>
+                        <div class="flex flex-wrap gap-2 mt-5">
+                            ${['ivano-frankivsk','kyiv','lviv','odesa','kharkiv'].map(s => {
+                                const c = CITIES_UA.find(x => x.slug === s);
+                                return `<a href="#/pogoda/${c.slug}" class="text-xs font-semibold bg-white/15 hover:bg-white/25 px-3.5 py-2 rounded-xl">${c.name_uk}</a>`;
+                            }).join('')}
+                        </div>
+                    </section>
+                    <section class="glass-card rounded-3xl p-5 sm:p-6">
+                        <h2 class="text-lg font-bold mb-4">Обласні центри</h2>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                            ${centers.map(c => `
+                                <a href="#/pogoda/${c.slug}" id="c-${c.slug}" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-100">
+                                    <div><div class="font-semibold">${c.name_uk}</div><div class="text-xs text-slate-500 desc">Завантаження...</div></div>
+                                    <div class="text-lg font-bold temp">--°</div>
+                                </a>
+                            `).join('')}
+                        </div>
+                    </section>
+                    <section class="glass-card rounded-3xl p-5 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-lg font-bold">Свіжі статті та SEO-публікації</h2>
+                            <a href="#/admin" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-xl">+ Додати статтю</a>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            ${articles.map(a => `
+                                <a href="#/statti/${escapeHtml(a.slug)}" class="p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-100">
+                                    <div class="text-xs font-semibold text-indigo-600">${escapeHtml(a.category)}</div>
+                                    <div class="font-bold text-slate-900 mt-1">${escapeHtml(a.title)}</div>
+                                    <p class="text-xs text-slate-500 mt-1.5">${escapeHtml(a.excerpt)}</p>
+                                </a>
+                            `).join('')}
+                        </div>
+                    </section>
+                </div>`;
+            centers.forEach(async c => {
+                const w = await weatherProvider.getCityWeather(c);
+                const el = document.getElementById(`c-${c.slug}`);
+                if (!el) return;
+                el.querySelector('.desc').textContent = WEATHER_CODES_UK[w.current.code] || 'Хмарно';
+                el.querySelector('.temp').textContent = fmtT(w.current.temp);
+            });
+        }
+
+        async function renderCity(slug, days = 7) {
+            const city = CITIES_UA.find(c => c.slug === slug) || CITIES_UA.find(c => c.slug === 'ivano-frankivsk');
+            const w = await weatherProvider.getCityWeather(city);
+            const isFav = getFavorites().includes(city.slug);
+            root.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h1 class="text-2xl sm:text-3xl font-extrabold">Погода в ${city.name_uk}</h1>
+                        <button id="fav-btn" class="px-3.5 py-2 rounded-xl border text-sm font-semibold ${isFav ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200'}">${isFav ? '★ В обраному' : '☆ В обране'}</button>
+                    </div>
+                    <section class="weather-hero-gradient rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="text-5xl font-extrabold">${fmtT(w.current.temp)}</div>
+                            <div class="text-sky-100 mt-1">${WEATHER_CODES_UK[w.current.code] || 'Хмарно'} · Відчувається як ${fmtT(w.current.feelsLike)}</div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            <div class="bg-white/15 rounded-2xl p-3"><div class="text-xs text-sky-100">Вітер</div><div class="font-bold">${w.current.wind.toFixed(1)} м/с</div></div>
+                            <div class="bg-white/15 rounded-2xl p-3"><div class="text-xs text-sky-100">Вологість</div><div class="font-bold">${w.current.humidity}%</div></div>
+                            <div class="bg-white/15 rounded-2xl p-3"><div class="text-xs text-sky-100">Тиск</div><div class="font-bold">${w.current.pressureMm} мм</div></div>
+                        </div>
+                    </section>
+                    <section class="glass-card rounded-3xl p-5">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="font-bold text-lg">Прогноз на ${days} днів</h2>
+                            <div class="flex gap-2">
+                                <a href="#/pogoda/${city.slug}" class="px-3 py-1 rounded-lg text-xs font-semibold ${days===7?'bg-sky-600 text-white':'bg-slate-100'}">7 днів</a>
+                                <a href="#/pogoda/${city.slug}/na-14-dniv" class="px-3 py-1 rounded-lg text-xs font-semibold ${days===14?'bg-sky-600 text-white':'bg-slate-100'}">14 днів</a>
+                            </div>
+                        </div>
+                        <div class="divide-y divide-slate-100">
+                            ${w.daily.slice(0, days).map(d => `
+                                <div class="py-3 flex items-center justify-between text-sm">
+                                    <span class="font-medium">${d.date}</span>
+                                    <span class="text-slate-500">${WEATHER_CODES_UK[d.code] || 'Хмарно'}</span>
+                                    <span class="font-bold">${fmtT(d.tMin)} / ${fmtT(d.tMax)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </section>
+                </div>`;
+            document.getElementById('fav-btn').onclick = () => { toggleFavorite(city.slug); renderCity(city.slug, days); };
+        }
+
+        function renderArticles() {
+            const list = getArticles().filter(a => a.status === 'published');
+            root.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h1 class="text-2xl font-extrabold">Статті та SEO-блог</h1>
+                        <a href="#/admin" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">+ Додати статтю</a>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${list.map(a => `
+                            <a href="#/statti/${escapeHtml(a.slug)}" class="glass-card rounded-2xl p-5 block hover:border-sky-300">
+                                <span class="text-xs font-semibold text-indigo-600">${escapeHtml(a.category)}</span>
+                                <h2 class="font-bold text-lg mt-1">${escapeHtml(a.title)}</h2>
+                                <p class="text-sm text-slate-600 mt-2">${escapeHtml(a.excerpt)}</p>
+                            </a>
+                        `).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderSingleArticle(slug) {
+            const a = getArticles().find(x => x.slug === slug);
+            if (!a) return renderArticles();
+            document.title = a.seoTitle || a.title;
+            root.innerHTML = `
+                <article class="fade-in glass-card rounded-3xl p-6 sm:p-10 max-w-3xl mx-auto">
+                    <a href="#/statti" class="text-xs font-semibold text-sky-700">← Усі статті</a>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold mt-2">${escapeHtml(a.title)}</h1>
+                    <div class="article-content mt-6">${a.content}</div>
+                </article>`;
+        }
+
+        function renderAdmin() {
+            const list = getArticles();
+            root.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <div class="bg-slate-900 text-white rounded-3xl p-6 flex flex-wrap items-center justify-between gap-3">
+                        <div><h1 class="text-2xl font-extrabold">Адмін-панель SEO-статей</h1><p class="text-slate-300 text-sm">Збереження в localStorage + експорт JSON</p></div>
+                        <button id="exp-json" class="px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-semibold">↓ Експорт JSON</button>
+                    </div>
+                    <form id="art-form" class="glass-card rounded-3xl p-6 space-y-4">
+                        <h2 class="font-bold text-lg">Додати нову статтю</h2>
+                        <input id="a-title" required placeholder="Заголовок статті" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input id="a-slug" placeholder="slug-statti (авто)" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-mono">
+                            <select id="a-cat" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm">${ARTICLE_CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select>
+                        </div>
+                        <input id="a-excerpt" placeholder="Короткий опис" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm">
+                        <textarea id="a-content" rows="5" placeholder="<p>Текст статті...</p>" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-mono"></textarea>
+                        <button class="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Опублікувати</button>
+                    </form>
+                    <div class="glass-card rounded-3xl p-6 space-y-2">
+                        <h2 class="font-bold text-lg mb-2">Опубліковані статті (${list.length})</h2>
+                        ${list.map(a => `<div class="flex items-center justify-between py-2 border-b border-slate-100 text-sm"><a href="#/statti/${escapeHtml(a.slug)}" class="font-semibold text-sky-700">${escapeHtml(a.title)}</a><button data-del="${a.id}" class="del text-rose-600 text-xs font-semibold">Видалити</button></div>`).join('')}
+                    </div>
+                </div>`;
+            document.getElementById('a-title').oninput = e => { document.getElementById('a-slug').value = transliterateUk(e.target.value); };
+            document.getElementById('art-form').onsubmit = e => {
+                e.preventDefault();
+                const title = document.getElementById('a-title').value.trim();
+                const slug = transliterateUk(document.getElementById('a-slug').value || title) || `art-${Date.now()}`;
+                const next = [{
+                    id: `art-${Date.now()}`,
+                    title, slug,
+                    category: document.getElementById('a-cat').value,
+                    excerpt: document.getElementById('a-excerpt').value.trim(),
+                    content: document.getElementById('a-content').value || `<p>${escapeHtml(title)}</p>`,
+                    date: new Date().toISOString().slice(0,10),
+                    status: 'published'
+                }, ...getArticles()];
+                saveArticles(next);
+                showToast('Статтю опубліковано!');
+                renderAdmin();
+            };
+            document.querySelectorAll('.del').forEach(b => b.onclick = () => {
+                saveArticles(getArticles().filter(x => x.id !== b.dataset.del));
+                showToast('Видалено');
+                renderAdmin();
+            });
+            document.getElementById('exp-json').onclick = () => {
+                const blob = new Blob([JSON.stringify(getArticles(), null, 2)], { type: 'application/json' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = 'articles.json';
+                a.click();
+            };
+        }
+
+        function renderOblasts() {
+            const grouped = {};
+            CITIES_UA.forEach(c => (grouped[c.oblast] = grouped[c.oblast] || []).push(c));
+            root.innerHTML = `<div class="fade-in grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${Object.keys(grouped).map(ob => `<div class="glass-card rounded-2xl p-5"><h2 class="font-bold mb-2">${ob}</h2>${grouped[ob].map(c => `<a href="#/pogoda/${c.slug}" class="block py-1 text-sm text-sky-700 hover:underline">${c.name_uk}</a>`).join('')}</div>`).join('')}</div>`;
+        }
+
+        function renderAbout() {
+            root.innerHTML = `<div class="fade-in glass-card rounded-3xl p-8 max-w-2xl mx-auto space-y-3"><h1 class="text-2xl font-extrabold">Про проєкт і джерела даних</h1><p class="text-sm text-slate-600">Дані погоди надаються <strong>Open-Meteo (CC BY 4.0)</strong>. Кеш у браузері — 15 хвилин. Концепція: Юрій Михайлович.</p></div>`;
+        }
+
+        function bindSearch() {
+            const inp = document.getElementById('header-search-input');
+            const res = document.getElementById('header-search-results');
+            inp.oninput = () => {
+                const q = inp.value.trim().toLowerCase();
+                if (!q) return res.classList.add('hidden');
+                const m = CITIES_UA.filter(c => c.name_uk.toLowerCase().includes(q) || c.oblast.toLowerCase().includes(q)).slice(0, 6);
+                res.innerHTML = m.map(c => `<a href="#/pogoda/${c.slug}" class="block px-4 py-2.5 text-sm hover:bg-sky-50 border-b border-slate-100">${c.name_uk} <span class="text-xs text-slate-400">(${c.oblast})</span></a>`).join('') || '<div class="px-4 py-2.5 text-sm text-slate-400">Нічого не знайдено</div>';
+                res.classList.remove('hidden');
+            };
+            res.onclick = () => { res.classList.add('hidden'); inp.value = ''; };
+        }
+
+        function route() {
+            const h = location.hash.replace(/^#/, '') || '/';
+            document.getElementById('mobile-menu').classList.add('hidden');
+            if (h === '/') renderHome();
+            else if (h === '/oblasti') renderOblasts();
+            else if (h === '/statti') renderArticles();
+            else if (h.startsWith('/statti/')) renderSingleArticle(h.split('/')[2]);
+            else if (h === '/admin') renderAdmin();
+            else if (h === '/pro-sait') renderAbout();
+            else if (h.startsWith('/pogoda/')) {
+                const p = h.split('/');
+                renderCity(p[2] || 'ivano-frankivsk', p[3] === 'na-14-dniv' ? 14 : 7);
+            } else renderHome();
+        }
+
+        window.addEventListener('hashchange', route);
+        document.addEventListener('DOMContentLoaded', () => {
+            bindSearch();
+            document.getElementById('mobile-menu-btn').onclick = () => document.getElementById('mobile-menu').classList.toggle('hidden');
+            route();
+        });
+    </script>
+</body>
+</html>
