@@ -133,6 +133,27 @@
             71: 'Невеликий сніг', 73: 'Сніг', 75: 'Сильний сніг', 80: 'Злива', 95: 'Гроза'
         };
 
+        function getWeatherIcon(code, sizeClass = 'text-2xl') {
+            const icons = {
+                0: '☀️',
+                1: '🌤️',
+                2: '⛅',
+                3: '☁️',
+                45: '🌫️',
+                51: '🌦️',
+                61: '🌧️',
+                63: '🌧️',
+                65: '⛈️',
+                71: '🌨️',
+                73: '❄️',
+                75: '❄️',
+                80: '🌦️',
+                95: '⚡'
+            };
+            const symbol = icons[code] || '☁️';
+            return `<span class="${sizeClass} leading-none select-none" aria-hidden="true">${symbol}</span>`;
+        }
+
         const CACHE_TTL_MS = 15 * 60 * 1000;
         const FAVORITES_KEY = 'ua_weather_favorites';
         const ARTICLES_KEY = 'ua_weather_articles_v1';
@@ -173,34 +194,39 @@
 
         function getFavorites() { try { return JSON.parse(localStorage.getItem(FAVORITES_KEY)) || []; } catch { return []; } }
         function toggleFavorite(slug) {
-            let f = getFavorites();
-            if (f.includes(slug)) f = f.filter(x => x !== slug); else f.unshift(slug);
-            localStorage.setItem(FAVORITES_KEY, JSON.stringify(f.slice(0, 10)));
-            return f.includes(slug);
+            const favs = getFavorites();
+            const idx = favs.indexOf(slug);
+            if (idx >= 0) favs.splice(idx, 1);
+            else favs.unshift(slug);
+            localStorage.setItem(FAVORITES_KEY, JSON.stringify(favs.slice(0, 12)));
+            showToast(idx >= 0 ? 'Прибрано з обраного' : 'Збережено в обране');
         }
 
         function getArticles() {
             try {
                 const raw = localStorage.getItem(ARTICLES_KEY);
-                if (!raw) { localStorage.setItem(ARTICLES_KEY, JSON.stringify(DEFAULT_ARTICLES)); return [...DEFAULT_ARTICLES]; }
-                return JSON.parse(raw);
-            } catch { return [...DEFAULT_ARTICLES]; }
+                if (!raw) return DEFAULT_ARTICLES;
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) && parsed.length ? parsed : DEFAULT_ARTICLES;
+            } catch {
+                return DEFAULT_ARTICLES;
+            }
         }
-        function saveArticles(list) { localStorage.setItem(ARTICLES_KEY, JSON.stringify(list)); }
+        function saveArticles(list) {
+            localStorage.setItem(ARTICLES_KEY, JSON.stringify(list));
+        }
 
         const weatherProvider = {
-            async getCityWeather(city, force = false) {
-                const key = `ua_w_${city.slug}`;
-                if (!force) {
-                    try {
-                        const raw = localStorage.getItem(key);
-                        if (raw) {
-                            const p = JSON.parse(raw);
-                            if (Date.now() - p.ts < CACHE_TTL_MS) return { ...p.data, ts: p.ts };
-                        }
-                    } catch {}
-                }
-                const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,wind_speed_10m_max,precipitation_probability_max&wind_speed_unit=ms&timezone=Europe%2FKyiv&forecast_days=14`;
+            async getCityWeather(city) {
+                const key = `ua_weather_cache_${city.slug}`;
+                try {
+                    const cached = JSON.parse(localStorage.getItem(key) || 'null');
+                    if (cached && cached.ts && (Date.now() - cached.ts) < CACHE_TTL_MS && cached.data?.hourlyAll) {
+                        return { ...cached.data, ts: cached.ts };
+                    }
+                } catch {}
+
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m&hourly=temperature_2m,apparent_temperature,surface_pressure,relative_humidity_2m,wind_speed_10m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_sum,wind_speed_10m_max,precipitation_probability_max&wind_speed_unit=ms&timezone=Europe%2FKyiv&forecast_days=14`;
                 try {
                     const res = await fetch(url);
                     if (!res.ok) throw new Error();
@@ -222,6 +248,16 @@
                             pop: j.hourly.precipitation_probability[start + i] ?? 0,
                             code: j.hourly.weather_code[start + i]
                         })),
+                        hourlyAll: j.hourly.time.map((t, i) => ({
+                            time: t,
+                            temp: Math.round(j.hourly.temperature_2m[i]),
+                            feelsLike: Math.round(j.hourly.apparent_temperature?.[i] ?? j.hourly.temperature_2m[i]),
+                            humidity: j.hourly.relative_humidity_2m?.[i] ?? 0,
+                            wind: j.hourly.wind_speed_10m?.[i] ?? 0,
+                            pressureMm: Math.round((j.hourly.surface_pressure?.[i] ?? 1013) * 0.750062),
+                            pop: j.hourly.precipitation_probability?.[i] ?? 0,
+                            code: j.hourly.weather_code[i]
+                        })),
                         daily: j.daily.time.map((d, i) => ({
                             date: d,
                             code: j.daily.weather_code[i],
@@ -237,17 +273,135 @@
                     localStorage.setItem(key, JSON.stringify({ ts, data }));
                     return { ...data, ts };
                 } catch {
+                    const fallbackDaily = Array.from({ length: 14 }, (_, i) => ({ date: `2026-12-${String(20+i).padStart(2,'0')}`, code: 3, tMax: 1, tMin: -4, windMax: 4, popMax: 20, sunrise: '08:05', sunset: '16:12' }));
+                    const fallbackHourlyAll = [];
+                    fallbackDaily.forEach(d => {
+                        for (let h = 0; h < 24; h++) {
+                            fallbackHourlyAll.push({
+                                time: `${d.date}T${String(h).padStart(2,'0')}:00`,
+                                temp: h >= 11 && h <= 16 ? 1 : -2,
+                                feelsLike: h >= 11 && h <= 16 ? -1 : -5,
+                                humidity: 82,
+                                wind: 3.2,
+                                pressureMm: 758,
+                                pop: 15,
+                                code: 3
+                            });
+                        }
+                    });
                     return {
                         ts: Date.now(),
                         current: { temp: -1, feelsLike: -4, humidity: 80, precip: 0, code: 3, wind: 3.5, pressureMm: 760 },
                         hourly: Array.from({ length: 24 }, (_, i) => ({ time: `${String(i).padStart(2,'0')}:00`, temp: -1, pop: 15, code: 3 })),
-                        daily: Array.from({ length: 14 }, (_, i) => ({ date: `2026-12-${String(20+i).padStart(2,'0')}`, code: 3, tMax: 1, tMin: -4, windMax: 4, popMax: 20, sunrise: '08:05', sunset: '16:12' }))
+                        hourlyAll: fallbackHourlyAll,
+                        daily: fallbackDaily
                     };
                 }
             }
         };
 
         const fmtT = t => t > 0 ? `+${t}°` : `${t}°`;
+        const UK_MONTHS_GEN = [
+            'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+            'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'
+        ];
+        const UK_WEEKDAYS_CAP = [
+            'Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', "П'ятниця", 'Субота'
+        ];
+
+        // Перетворює ISO-дату (YYYY-MM-DD) у формат "20 грудня 2026. Понеділок"
+        function formatForecastDateUk(isoDate) {
+            const parts = String(isoDate || '').split('-').map(Number);
+            if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+            const [year, month, day] = parts;
+            const dt = new Date(Date.UTC(year, month - 1, day));
+            if (Number.isNaN(dt.getTime())) return isoDate;
+            const monthName = UK_MONTHS_GEN[dt.getUTCMonth()] || '';
+            const weekdayName = UK_WEEKDAYS_CAP[dt.getUTCDay()] || '';
+            return `${day} ${monthName} ${year}. ${weekdayName}`;
+        }
+
+        // Формує таблицю "ніч / ранок / день / вечір" (крок 3 год) для обраного дня
+        function renderDayBreakdownTable(dayObj, hourlyAll) {
+            const slots = ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'];
+            const byHour = {};
+            (hourlyAll || []).forEach(item => {
+                if (String(item.time || '').startsWith(dayObj.date)) {
+                    const hm = String(item.time).slice(11, 16);
+                    byHour[hm] = item;
+                }
+            });
+
+            const rows = slots.map(hm => byHour[hm] || {
+                time: `${dayObj.date}T${hm}`,
+                code: dayObj.code,
+                temp: Math.round((dayObj.tMin + dayObj.tMax) / 2),
+                feelsLike: Math.round((dayObj.tMin + dayObj.tMax) / 2) - 2,
+                pressureMm: 758,
+                humidity: 80,
+                wind: dayObj.windMax || 3,
+                pop: dayObj.popMax || 0
+            });
+
+            const groups = [
+                { label: 'ніч', span: 2 },
+                { label: 'ранок', span: 2 },
+                { label: 'день', span: 2 },
+                { label: 'вечір', span: 2 }
+            ];
+
+            return `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+                    <table class="w-full min-w-[640px] text-center border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100/90 text-slate-700 font-semibold border-b border-slate-200">
+                                <th class="text-left px-3 py-2 w-36">Показник</th>
+                                ${groups.map(g => `<th colspan="${g.span}" class="py-2 border-l border-slate-200">${g.label}</th>`).join('')}
+                            </tr>
+                            <tr class="bg-slate-50 text-slate-500 text-xs border-b border-slate-200">
+                                <th class="text-left px-3 py-1.5 font-medium">Час</th>
+                                ${slots.map((hm, idx) => `<th class="py-1.5 font-medium ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${hm}</th>`).join('')}
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="text-left px-3 py-2.5 font-medium text-slate-600">Погода</td>
+                                ${rows.map((r, idx) => `<td class="py-2.5 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}" title="${escapeHtml(WEATHER_CODES_UK[r.code] || 'Хмарно')}">${getWeatherIcon(r.code, 'text-xl')}</td>`).join('')}
+                            </tr>
+                            <tr>
+                                <td class="text-left px-3 py-2 font-medium text-slate-600">Температура, °C</td>
+                                ${rows.map((r, idx) => `<td class="py-2 font-bold text-slate-900 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${fmtT(r.temp)}</td>`).join('')}
+                            </tr>
+                            <tr class="text-slate-500 text-xs">
+                                <td class="text-left px-3 py-1.5">Відчувається як</td>
+                                ${rows.map((r, idx) => `<td class="py-1.5 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${fmtT(r.feelsLike)}</td>`).join('')}
+                            </tr>
+                            <tr class="text-slate-600 text-xs">
+                                <td class="text-left px-3 py-1.5">Тиск, мм</td>
+                                ${rows.map((r, idx) => `<td class="py-1.5 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${r.pressureMm}</td>`).join('')}
+                            </tr>
+                            <tr class="text-slate-600 text-xs">
+                                <td class="text-left px-3 py-1.5">Вологість, %</td>
+                                ${rows.map((r, idx) => `<td class="py-1.5 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${r.humidity}%</td>`).join('')}
+                            </tr>
+                            <tr class="text-slate-600 text-xs">
+                                <td class="text-left px-3 py-1.5">Вітер, м/с</td>
+                                ${rows.map((r, idx) => `<td class="py-1.5 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${Number(r.wind).toFixed(1)}</td>`).join('')}
+                            </tr>
+                            <tr class="text-sky-700 text-xs font-medium">
+                                <td class="text-left px-3 py-1.5">Опади, %</td>
+                                ${rows.map((r, idx) => `<td class="py-1.5 ${idx % 2 === 0 ? 'border-l border-slate-200' : ''}">${r.pop}%</td>`).join('')}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                    <span>🌅 Схід: <strong class="text-slate-700">${dayObj.sunrise}</strong> · 🌇 Захід: <strong class="text-slate-700">${dayObj.sunset}</strong></span>
+                    <span>Макс. вітер: <strong class="text-slate-700">${Number(dayObj.windMax).toFixed(1)} м/с</strong> · Макс. опади: <strong class="text-slate-700">${dayObj.popMax}%</strong></span>
+                </div>
+            `;
+        }
+
         const root = document.getElementById('app-root');
 
         async function renderHome() {
@@ -270,7 +424,10 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                             ${centers.map(c => `
                                 <a href="#/pogoda/${c.slug}" id="c-${c.slug}" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 hover:bg-sky-50 border border-slate-100">
-                                    <div><div class="font-semibold">${c.name_uk}</div><div class="text-xs text-slate-500 desc">Завантаження...</div></div>
+                                    <div class="flex items-center gap-3">
+                                        <span class="icon text-2xl leading-none">⏳</span>
+                                        <div><div class="font-semibold">${c.name_uk}</div><div class="text-xs text-slate-500 desc">Завантаження...</div></div>
+                                    </div>
                                     <div class="text-lg font-bold temp">--°</div>
                                 </a>
                             `).join('')}
@@ -296,6 +453,7 @@
                 const w = await weatherProvider.getCityWeather(c);
                 const el = document.getElementById(`c-${c.slug}`);
                 if (!el) return;
+                el.querySelector('.icon').innerHTML = getWeatherIcon(w.current.code, 'text-2xl');
                 el.querySelector('.desc').textContent = WEATHER_CODES_UK[w.current.code] || 'Хмарно';
                 el.querySelector('.temp').textContent = fmtT(w.current.temp);
             });
@@ -305,6 +463,9 @@
             const city = CITIES_UA.find(c => c.slug === slug) || CITIES_UA.find(c => c.slug === 'ivano-frankivsk');
             const w = await weatherProvider.getCityWeather(city);
             const isFav = getFavorites().includes(city.slug);
+            const visibleDays = w.daily.slice(0, days);
+            let activeDayIdx = 0;
+
             root.innerHTML = `
                 <div class="fade-in space-y-6">
                     <div class="flex items-center justify-between">
@@ -312,9 +473,12 @@
                         <button id="fav-btn" class="px-3.5 py-2 rounded-xl border text-sm font-semibold ${isFav ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200'}">${isFav ? '★ В обраному' : '☆ В обране'}</button>
                     </div>
                     <section class="weather-hero-gradient rounded-3xl p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div>
-                            <div class="text-5xl font-extrabold">${fmtT(w.current.temp)}</div>
-                            <div class="text-sky-100 mt-1">${WEATHER_CODES_UK[w.current.code] || 'Хмарно'} · Відчувається як ${fmtT(w.current.feelsLike)}</div>
+                        <div class="flex items-center gap-4">
+                            ${getWeatherIcon(w.current.code, 'text-5xl sm:text-6xl')}
+                            <div>
+                                <div class="text-5xl font-extrabold">${fmtT(w.current.temp)}</div>
+                                <div class="text-sky-100 mt-1">${WEATHER_CODES_UK[w.current.code] || 'Хмарно'} · Відчувається як ${fmtT(w.current.feelsLike)}</div>
+                            </div>
                         </div>
                         <div class="grid grid-cols-3 gap-3 text-center">
                             <div class="bg-white/15 rounded-2xl p-3"><div class="text-xs text-sky-100">Вітер</div><div class="font-bold">${w.current.wind.toFixed(1)} м/с</div></div>
@@ -322,26 +486,42 @@
                             <div class="bg-white/15 rounded-2xl p-3"><div class="text-xs text-sky-100">Тиск</div><div class="font-bold">${w.current.pressureMm} мм</div></div>
                         </div>
                     </section>
-                    <section class="glass-card rounded-3xl p-5">
-                        <div class="flex items-center justify-between mb-4">
+                    <section class="glass-card rounded-3xl p-5 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
                             <h2 class="font-bold text-lg">Прогноз на ${days} днів</h2>
                             <div class="flex gap-2">
                                 <a href="#/pogoda/${city.slug}" class="px-3 py-1 rounded-lg text-xs font-semibold ${days===7?'bg-sky-600 text-white':'bg-slate-100'}">7 днів</a>
                                 <a href="#/pogoda/${city.slug}/na-14-dniv" class="px-3 py-1 rounded-lg text-xs font-semibold ${days===14?'bg-sky-600 text-white':'bg-slate-100'}">14 днів</a>
                             </div>
                         </div>
-                        <div class="divide-y divide-slate-100">
-                            ${w.daily.slice(0, days).map(d => `
-                                <div class="py-3 flex items-center justify-between text-sm">
-                                    <span class="font-medium">${d.date}</span>
-                                    <span class="text-slate-500">${WEATHER_CODES_UK[d.code] || 'Хмарно'}</span>
-                                    <span class="font-bold">${fmtT(d.tMin)} / ${fmtT(d.tMax)}</span>
-                                </div>
+                        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="day-tabs">
+                            ${visibleDays.map((d, i) => `
+                                <button data-idx="${i}" class="day-tab shrink-0 px-3.5 py-2.5 rounded-2xl border text-left transition ${i === 0 ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'}">
+                                    <div class="text-xs font-semibold opacity-90">${formatForecastDateUk(d.date).split('. ')[1] || ''}</div>
+                                    <div class="text-sm font-bold">${d.date.slice(8, 10)}.${d.date.slice(5, 7)}</div>
+                                    <div class="flex items-center gap-1.5 mt-1">
+                                        ${getWeatherIcon(d.code, 'text-base')}
+                                        <span class="text-xs font-semibold">${fmtT(d.tMin)} / ${fmtT(d.tMax)}</span>
+                                    </div>
+                                </button>
                             `).join('')}
                         </div>
+                        <div id="day-breakdown-title" class="text-sm font-bold text-slate-800">${formatForecastDateUk(visibleDays[0].date)}</div>
+                        <div id="day-breakdown-container">${renderDayBreakdownTable(visibleDays[0], w.hourlyAll)}</div>
                     </section>
                 </div>`;
             document.getElementById('fav-btn').onclick = () => { toggleFavorite(city.slug); renderCity(city.slug, days); };
+            document.querySelectorAll('.day-tab').forEach(btn => {
+                btn.onclick = () => {
+                    activeDayIdx = Number(btn.dataset.idx);
+                    document.querySelectorAll('.day-tab').forEach((b, idx) => {
+                        b.className = `day-tab shrink-0 px-3.5 py-2.5 rounded-2xl border text-left transition ${idx === activeDayIdx ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'}`;
+                    });
+                    const chosen = visibleDays[activeDayIdx];
+                    document.getElementById('day-breakdown-title').textContent = formatForecastDateUk(chosen.date);
+                    document.getElementById('day-breakdown-container').innerHTML = renderDayBreakdownTable(chosen, w.hourlyAll);
+                };
+            });
         }
 
         function renderArticles() {
@@ -454,28 +634,3 @@
             };
             res.onclick = () => { res.classList.add('hidden'); inp.value = ''; };
         }
-
-        function route() {
-            const h = location.hash.replace(/^#/, '') || '/';
-            document.getElementById('mobile-menu').classList.add('hidden');
-            if (h === '/') renderHome();
-            else if (h === '/oblasti') renderOblasts();
-            else if (h === '/statti') renderArticles();
-            else if (h.startsWith('/statti/')) renderSingleArticle(h.split('/')[2]);
-            else if (h === '/admin') renderAdmin();
-            else if (h === '/pro-sait') renderAbout();
-            else if (h.startsWith('/pogoda/')) {
-                const p = h.split('/');
-                renderCity(p[2] || 'ivano-frankivsk', p[3] === 'na-14-dniv' ? 14 : 7);
-            } else renderHome();
-        }
-
-        window.addEventListener('hashchange', route);
-        document.addEventListener('DOMContentLoaded', () => {
-            bindSearch();
-            document.getElementById('mobile-menu-btn').onclick = () => document.getElementById('mobile-menu').classList.toggle('hidden');
-            route();
-        });
-    </script>
-</body>
-</html>
