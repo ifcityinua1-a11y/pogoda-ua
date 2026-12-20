@@ -610,9 +610,7 @@
                                 <a href="#/pogoda/${city.slug}/na-14-dniv" class="px-3 py-1 rounded-lg text-xs font-semibold ${days===14?'bg-sky-600 text-white':'bg-slate-100'}">14 днів</a>
                             </div>
                         </div>
-                        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="day-tabs">
-                            ${visibleDays.map((d, i) => `
-                        <div class="flex gap-2 ${days === 7 ? 'grid grid-flow-col auto-cols-[minmax(108px,1fr)] sm:grid-cols-7 sm:auto-cols-fr overflow-x-auto' : 'overflow-x-auto'} no-scrollbar pb-2" id="day-tabs">
+                        <div class="${days === 7 ? 'grid grid-flow-col auto-cols-[minmax(108px,1fr)] sm:grid-cols-7 sm:auto-cols-fr overflow-x-auto' : 'flex gap-2 overflow-x-auto'} no-scrollbar pb-2" id="day-tabs">
                             ${visibleDays.map((d, i) => `
                                 <button data-idx="${i}" class="day-tab shrink-0 min-w-[104px] sm:min-w-0 w-full px-3 py-3.5 sm:px-2.5 sm:py-4 rounded-2xl border text-center flex flex-col items-center justify-between gap-1.5 transition ${i === 0 ? 'bg-sky-600 text-white border-sky-600 shadow-md ring-2 ring-sky-200' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300'}">
                                     <div class="text-xs sm:text-[13px] font-bold tracking-wide uppercase ${i === 0 ? 'text-sky-100' : 'text-slate-500'}">${(formatForecastDateUk(d.date).split('. ')[1] || '').slice(0, 3)}</div>
@@ -844,6 +842,11 @@
         }
 
         window.addEventListener('hashchange', route);
+        window.addEventListener('error', (ev) => {
+            if (!root.innerHTML.trim()) {
+                root.innerHTML = `<div class="glass-card rounded-3xl p-6 max-w-xl mx-auto text-center space-y-3"><h1 class="text-xl font-bold text-rose-700">Помилка скрипта</h1><p class="text-sm text-slate-600">${escapeHtml(ev.message || 'Перевірте консоль браузера')}</p><button onclick="localStorage.clear();location.reload()" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold">Очистити кеш і перезавантажити</button></div>`;
+            }
+        });
         function initApp() {
             try { bindSearch(); } catch {}
             const btn = document.getElementById('mobile-menu-btn');
