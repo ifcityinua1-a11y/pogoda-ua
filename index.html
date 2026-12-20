@@ -63,7 +63,7 @@
                 </div>
                 <nav class="hidden md:flex items-center gap-1 shrink-0">
                     <a href="#/" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Головна</a>
-                    <a href="#/pogoda/ivano-frankivsk" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Міста</a>
+                    <a href="#/mista" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Міста</a>
                     <a href="#/oblasti" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Області</a>
                     <a href="#/statti" class="px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-sky-700 hover:bg-sky-50">Статті</a>
                     <a href="#/admin" class="px-3 py-2 rounded-lg text-sm font-medium text-indigo-600 hover:bg-indigo-50">Адмінка</a>
@@ -73,6 +73,7 @@
             </div>
             <div id="mobile-menu" class="hidden md:hidden pb-3 pt-1 border-t border-slate-100 flex flex-col gap-1">
                 <a href="#/" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Головна</a>
+                <a href="#/mista" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Міста</a>
                 <a href="#/pogoda/ivano-frankivsk" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Івано-Франківськ</a>
                 <a href="#/oblasti" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Області</a>
                 <a href="#/statti" class="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 hover:bg-sky-50">Статті</a>
@@ -99,59 +100,174 @@
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg"></div>
 
     <script>
+        const REGIONS_UA = [
+            'Автономна Республіка Крим',
+            'Вінницька область',
+            'Волинська область',
+            'Дніпропетровська область',
+            'Донецька область',
+            'Житомирська область',
+            'Закарпатська область',
+            'Запорізька область',
+            'Івано-Франківська область',
+            'Київська область',
+            'Кіровоградська область',
+            'Луганська область',
+            'Львівська область',
+            'Миколаївська область',
+            'Одеська область',
+            'Полтавська область',
+            'Рівненська область',
+            'Сумська область',
+            'Тернопільська область',
+            'Харківська область',
+            'Херсонська область',
+            'Хмельницька область',
+            'Черкаська область',
+            'Чернівецька область',
+            'Чернігівська область'
+        ];
+
+        const WEATHER_CODES_UK = {
+            0: 'Ясно',
+            1: 'Переважно ясно',
+            2: 'Мінлива хмарність',
+            3: 'Похмуро',
+            45: 'Туман',
+            51: 'Мряка',
+            61: 'Невеликий дощ',
+            63: 'Дощ',
+            65: 'Сильний дощ / гроза',
+            71: 'Невеликий сніг',
+            73: 'Сніг',
+            75: 'Сильний снігопад',
+            80: 'Злива',
+            95: 'Гроза'
+        };
+
         const CITIES_UA = [
             { slug: 'kyiv', name_uk: 'Київ', oblast: 'Київська область', lat: 50.4501, lon: 30.5234, population: 2952301, isCenter: true },
             { slug: 'kharkiv', name_uk: 'Харків', oblast: 'Харківська область', lat: 49.9935, lon: 36.2304, population: 1421125, isCenter: true },
             { slug: 'odesa', name_uk: 'Одеса', oblast: 'Одеська область', lat: 46.4825, lon: 30.7233, population: 1010537, isCenter: true },
             { slug: 'dnipro', name_uk: 'Дніпро', oblast: 'Дніпропетровська область', lat: 48.4647, lon: 35.0462, population: 968502, isCenter: true },
+            { slug: 'donetsk', name_uk: 'Донецьк', oblast: 'Донецька область', lat: 48.0159, lon: 37.8028, population: 901645, isCenter: true },
             { slug: 'lviv', name_uk: 'Львів', oblast: 'Львівська область', lat: 49.8397, lon: 24.0297, population: 717273, isCenter: true },
             { slug: 'zaporizhzhia', name_uk: 'Запоріжжя', oblast: 'Запорізька область', lat: 47.8388, lon: 35.1396, population: 710052, isCenter: true },
+            { slug: 'kryvyi-rih', name_uk: 'Кривий Ріг', oblast: 'Дніпропетровська область', lat: 47.9105, lon: 33.3918, population: 603904, isCenter: false },
             { slug: 'mykolaiv', name_uk: 'Миколаїв', oblast: 'Миколаївська область', lat: 46.9750, lon: 31.9946, population: 470011, isCenter: true },
+            { slug: 'mariupol', name_uk: 'Маріуполь', oblast: 'Донецька область', lat: 47.0971, lon: 37.5434, population: 425681, isCenter: false },
+            { slug: 'luhansk', name_uk: 'Луганськ', oblast: 'Луганська область', lat: 48.5740, lon: 39.3078, population: 397677, isCenter: true },
             { slug: 'vinnytsia', name_uk: 'Вінниця', oblast: 'Вінницька область', lat: 49.2331, lon: 28.4682, population: 369739, isCenter: true },
-            { slug: 'poltava', name_uk: 'Полтава', oblast: 'Полтавська область', lat: 49.5883, lon: 34.5514, population: 279593, isCenter: true },
+            { slug: 'sevastopol', name_uk: 'Севастополь', oblast: 'Автономна Республіка Крим', lat: 44.6166, lon: 33.5254, population: 347169, isCenter: false },
+            { slug: 'makiivka', name_uk: 'Макіївка', oblast: 'Донецька область', lat: 48.0478, lon: 37.9636, population: 338968, isCenter: false },
+            { slug: 'simferopol', name_uk: 'Сімферополь', oblast: 'Автономна Республіка Крим', lat: 44.9521, lon: 34.1024, population: 332317, isCenter: true },
             { slug: 'chernihiv', name_uk: 'Чернігів', oblast: 'Чернігівська область', lat: 51.4982, lon: 31.2893, population: 282747, isCenter: true },
-            { slug: 'cherkasy', name_uk: 'Черкаси', oblast: 'Черкаська область', lat: 49.4444, lon: 32.0598, population: 269836, isCenter: true },
+            { slug: 'poltava', name_uk: 'Полтава', oblast: 'Полтавська область', lat: 49.5883, lon: 34.5514, population: 279593, isCenter: true },
+            { slug: 'kherson', name_uk: 'Херсон', oblast: 'Херсонська область', lat: 46.6354, lon: 32.6169, population: 279131, isCenter: true },
             { slug: 'khmelnytskyi', name_uk: 'Хмельницький', oblast: 'Хмельницька область', lat: 49.4230, lon: 26.9871, population: 274452, isCenter: true },
+            { slug: 'cherkasy', name_uk: 'Черкаси', oblast: 'Черкаська область', lat: 49.4444, lon: 32.0598, population: 269836, isCenter: true },
             { slug: 'chernivtsi', name_uk: 'Чернівці', oblast: 'Чернівецька область', lat: 48.2921, lon: 25.9358, population: 264298, isCenter: true },
             { slug: 'zhytomyr', name_uk: 'Житомир', oblast: 'Житомирська область', lat: 50.2547, lon: 28.6587, population: 261624, isCenter: true },
             { slug: 'sumy', name_uk: 'Суми', oblast: 'Сумська область', lat: 50.9077, lon: 34.7981, population: 256474, isCenter: true },
             { slug: 'rivne', name_uk: 'Рівне', oblast: 'Рівненська область', lat: 50.6199, lon: 26.2516, population: 243873, isCenter: true },
+            { slug: 'horlivka', name_uk: 'Горлівка', oblast: 'Донецька область', lat: 48.3333, lon: 38.0500, population: 239828, isCenter: false },
             { slug: 'ivano-frankivsk', name_uk: 'Івано-Франківськ', oblast: 'Івано-Франківська область', lat: 48.9226, lon: 24.7111, population: 238196, isCenter: true },
+            { slug: 'kamianske', name_uk: "Кам'янське", oblast: 'Дніпропетровська область', lat: 48.5226, lon: 34.6119, population: 226845, isCenter: false },
             { slug: 'ternopil', name_uk: 'Тернопіль', oblast: 'Тернопільська область', lat: 49.5535, lon: 25.5948, population: 225004, isCenter: true },
-            { slug: 'lutsk', name_uk: 'Луцьк', oblast: 'Волинська область', lat: 50.7472, lon: 25.3254, population: 215986, isCenter: true },
             { slug: 'kropyvnytskyi', name_uk: 'Кропивницький', oblast: 'Кіровоградська область', lat: 48.5079, lon: 32.2623, population: 219676, isCenter: true },
+            { slug: 'lutsk', name_uk: 'Луцьк', oblast: 'Волинська область', lat: 50.7472, lon: 25.3254, population: 215986, isCenter: true },
+            { slug: 'kremenchuk', name_uk: 'Кременчук', oblast: 'Полтавська область', lat: 49.0680, lon: 33.4204, population: 215890, isCenter: false },
+            { slug: 'bila-tserkva', name_uk: 'Біла Церква', oblast: 'Київська область', lat: 49.7980, lon: 30.1153, population: 207273, isCenter: false },
+            { slug: 'kerch', name_uk: 'Керч', oblast: 'Автономна Республіка Крим', lat: 45.3562, lon: 36.4674, population: 149566, isCenter: false },
+            { slug: 'melitopol', name_uk: 'Мелітополь', oblast: 'Запорізька область', lat: 46.8489, lon: 35.3653, population: 148851, isCenter: false },
+            { slug: 'kramatorsk', name_uk: 'Краматорськ', oblast: 'Донецька область', lat: 48.7392, lon: 37.5839, population: 147145, isCenter: false },
             { slug: 'uzhhorod', name_uk: 'Ужгород', oblast: 'Закарпатська область', lat: 48.6208, lon: 22.2879, population: 115449, isCenter: true },
-            { slug: 'kalush', name_uk: 'Калуш', oblast: 'Івано-Франківська область', lat: 49.0139, lon: 24.3736, population: 65088, isCenter: false },
+            { slug: 'brovary', name_uk: 'Бровари', oblast: 'Київська область', lat: 50.5111, lon: 30.7900, population: 109807, isCenter: false },
+            { slug: 'berdiansk', name_uk: 'Бердянськ', oblast: 'Запорізька область', lat: 46.7556, lon: 36.7881, population: 106311, isCenter: false },
+            { slug: 'yevpatoria', name_uk: 'Євпаторія', oblast: 'Автономна Республіка Крим', lat: 45.1904, lon: 33.3669, population: 105719, isCenter: false },
+            { slug: 'nikopol', name_uk: 'Нікополь', oblast: 'Дніпропетровська область', lat: 47.5712, lon: 34.3964, population: 105160, isCenter: false },
+            { slug: 'sloviansk', name_uk: "Слов'янськ", oblast: 'Донецька область', lat: 48.8533, lon: 37.6248, population: 105141, isCenter: false },
+            { slug: 'alchevsk', name_uk: 'Алчевськ', oblast: 'Луганська область', lat: 48.4778, lon: 38.7978, population: 102744, isCenter: false },
+            { slug: 'pavlohrad', name_uk: 'Павлоград', oblast: 'Дніпропетровська область', lat: 48.5167, lon: 35.8667, population: 101430, isCenter: false },
+            { slug: 'sievierodonetsk', name_uk: 'Сєвєродонецьк', oblast: 'Луганська область', lat: 48.9484, lon: 38.4917, population: 99067, isCenter: false },
+            { slug: 'kamianets-podilskyi', name_uk: "Кам'янець-Подільський", oblast: 'Хмельницька область', lat: 48.6787, lon: 26.5852, population: 96896, isCenter: false },
+            { slug: 'lysychansk', name_uk: 'Лисичанськ', oblast: 'Луганська область', lat: 48.9046, lon: 38.4317, population: 93340, isCenter: false },
+            { slug: 'mukachevo', name_uk: 'Мукачево', oblast: 'Закарпатська область', lat: 48.4394, lon: 22.7178, population: 85569, isCenter: false },
+            { slug: 'konotop', name_uk: 'Конотоп', oblast: 'Сумська область', lat: 51.2417, lon: 33.2042, population: 83543, isCenter: false },
+            { slug: 'uman', name_uk: 'Умань', oblast: 'Черкаська область', lat: 48.7486, lon: 30.2214, population: 81525, isCenter: false },
+            { slug: 'khrustalnyi', name_uk: 'Хрустальний', oblast: 'Луганська область', lat: 48.1333, lon: 38.9333, population: 79533, isCenter: false },
+            { slug: 'yenakiieve', name_uk: 'Єнакієве', oblast: 'Донецька область', lat: 48.2167, lon: 38.2000, population: 76673, isCenter: false },
+            { slug: 'oleksandriia', name_uk: 'Олександрія', oblast: 'Кіровоградська область', lat: 48.6667, lon: 33.1167, population: 76070, isCenter: false },
+            { slug: 'yalta', name_uk: 'Ялта', oblast: 'Автономна Республіка Крим', lat: 44.4952, lon: 34.1663, population: 74652, isCenter: false },
+            { slug: 'drohobych', name_uk: 'Дрогобич', oblast: 'Львівська область', lat: 49.3500, lon: 23.5000, population: 73682, isCenter: false },
+            { slug: 'kadiivka', name_uk: 'Кадіївка', oblast: 'Луганська область', lat: 48.5667, lon: 38.6500, population: 73248, isCenter: false },
+            { slug: 'berdyshiv', name_uk: 'Бердичів', oblast: 'Житомирська область', lat: 49.9000, lon: 28.6000, population: 73046, isCenter: false },
+            { slug: 'shostka', name_uk: 'Шостка', oblast: 'Сумська область', lat: 51.8667, lon: 33.4667, population: 71966, isCenter: false },
+            { slug: 'bakhmut', name_uk: 'Бахмут', oblast: 'Донецька область', lat: 48.5953, lon: 38.0000, population: 71094, isCenter: false },
+            { slug: 'izmail', name_uk: 'Ізмаїл', oblast: 'Одеська область', lat: 45.3472, lon: 28.8358, population: 69932, isCenter: false },
+            { slug: 'kostiantynivka', name_uk: 'Костянтинівка', oblast: 'Донецька область', lat: 48.5278, lon: 37.7069, population: 67983, isCenter: false },
+            { slug: 'kovel', name_uk: 'Ковель', oblast: 'Волинська область', lat: 51.2156, lon: 24.7086, population: 67575, isCenter: false },
+            { slug: 'feodosiia', name_uk: 'Феодосія', oblast: 'Автономна Республіка Крим', lat: 45.0319, lon: 35.3792, population: 66293, isCenter: false },
+            { slug: 'nizhyn', name_uk: 'Ніжин', oblast: 'Чернігівська область', lat: 51.0500, lon: 31.8833, population: 65830, isCenter: false },
+            { slug: 'smila', name_uk: 'Сміла', oblast: 'Черкаська область', lat: 49.2167, lon: 31.8667, population: 65675, isCenter: false },
+            { slug: 'irpin', name_uk: 'Ірпінь', oblast: 'Київська область', lat: 50.5218, lon: 30.2500, population: 65167, isCenter: false },
+            { slug: 'kalush', name_uk: 'Калуш', oblast: 'Івано-Франківська область', lat: 49.0167, lon: 24.3667, population: 65088, isCenter: false },
+            { slug: 'sheptytskyi', name_uk: 'Шептицький', oblast: 'Львівська область', lat: 50.3866, lon: 24.2323, population: 64297, isCenter: false },
+            { slug: 'boryspil', name_uk: 'Бориспіль', oblast: 'Київська область', lat: 50.3462, lon: 30.9539, population: 64127, isCenter: false },
+            { slug: 'pervomaisk', name_uk: 'Первомайськ', oblast: 'Миколаївська область', lat: 48.0439, lon: 30.8500, population: 62426, isCenter: false },
+            { slug: 'korosten', name_uk: 'Коростень', oblast: 'Житомирська область', lat: 50.9500, lon: 28.6333, population: 61496, isCenter: false },
             { slug: 'kolomyia', name_uk: 'Коломия', oblast: 'Івано-Франківська область', lat: 48.5306, lon: 25.0403, population: 60821, isCenter: false },
-            { slug: 'yaremche', name_uk: 'Яремче', oblast: 'Івано-Франківська область', lat: 48.4480, lon: 24.5570, population: 8004, isCenter: false },
-            { slug: 'bukovel', name_uk: 'Буковель', oblast: 'Івано-Франківська область', lat: 48.3536, lon: 24.4143, population: 3500, isCenter: false }
+            { slug: 'pokrovsk', name_uk: 'Покровськ', oblast: 'Донецька область', lat: 48.2828, lon: 37.1833, population: 60127, isCenter: false },
+            { slug: 'stryi', name_uk: 'Стрий', oblast: 'Львівська область', lat: 49.2583, lon: 23.8528, population: 59425, isCenter: false },
+            { slug: 'chornomorsk', name_uk: 'Чорноморськ', oblast: 'Одеська область', lat: 46.3017, lon: 30.6542, population: 57983, isCenter: false },
+            { slug: 'rubizhne', name_uk: 'Рубіжне', oblast: 'Луганська область', lat: 49.0167, lon: 38.3833, population: 55247, isCenter: false },
+            { slug: 'zviahel', name_uk: 'Звягель', oblast: 'Житомирська область', lat: 50.5917, lon: 27.6333, population: 55086, isCenter: false },
+            { slug: 'druzhkivka', name_uk: 'Дружківка', oblast: 'Донецька область', lat: 48.6200, lon: 37.5289, population: 53977, isCenter: false },
+            { slug: 'lozova', name_uk: 'Лозова', oblast: 'Харківська область', lat: 48.8833, lon: 36.3167, population: 53126, isCenter: false },
+            { slug: 'dovzhansk', name_uk: 'Довжанськ', oblast: 'Луганська область', lat: 48.0778, lon: 39.6500, population: 52551, isCenter: false },
+            { slug: 'enerhodar', name_uk: 'Енергодар', oblast: 'Запорізька область', lat: 47.4989, lon: 34.6558, population: 52237, isCenter: false },
+            { slug: 'antratsyt', name_uk: 'Антрацит', oblast: 'Луганська область', lat: 48.1167, lon: 39.0833, population: 51689, isCenter: false },
+            { slug: 'pryluky', name_uk: 'Прилуки', oblast: 'Чернігівська область', lat: 50.5933, lon: 32.3867, population: 51632, isCenter: false },
+            { slug: 'horishni-plavni', name_uk: 'Горішні Плавні', oblast: 'Полтавська область', lat: 49.0167, lon: 33.6667, population: 50085, isCenter: false }
         ];
 
-        const WEATHER_CODES_UK = {
-            0: 'Ясно', 1: 'Переважно ясно', 2: 'Мінлива хмарність', 3: 'Хмарно',
-            45: 'Туман', 51: 'Мряка', 61: 'Невеликий дощ', 63: 'Помірний дощ', 65: 'Сильний дощ',
-            71: 'Невеликий сніг', 73: 'Сніг', 75: 'Сильний сніг', 80: 'Злива', 95: 'Гроза'
-        };
-
-        function getWeatherIcon(code, sizeClass = 'text-2xl') {
-            const icons = {
-                0: '☀️',
-                1: '🌤️',
-                2: '⛅',
-                3: '☁️',
-                45: '🌫️',
-                51: '🌦️',
-                61: '🌧️',
-                63: '🌧️',
-                65: '⛈️',
-                71: '🌨️',
-                73: '❄️',
-                75: '❄️',
-                80: '🌦️',
-                95: '⚡'
+        function getWeatherIcon(code, sizeClass = 'w-7 h-7') {
+            const sizeMap = {
+                'text-xl': 'w-6 h-6',
+                'text-2xl': 'w-7 h-7',
+                'text-2xl sm:text-3xl': 'w-7 h-7 sm:w-8 sm:h-8',
+                'text-5xl sm:text-6xl': 'w-14 h-14 sm:w-16 sm:h-16'
             };
-            const symbol = icons[code] || '☁️';
-            return `<span class="${sizeClass} leading-none select-none" aria-hidden="true">${symbol}</span>`;
+            const cls = sizeMap[sizeClass] || sizeClass || 'w-7 h-7';
+            const sun = `<circle cx="12" cy="12" r="5" fill="#FACC15" stroke="#EAB308" stroke-width="1.4"/><g stroke="#F59E0B" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></g>`;
+            const cloud = `<path d="M7.5 18.5h9.8a4.2 4.2 0 00.5-8.38A5.5 5.5 0 007.1 8.8 3.8 3.8 0 007.5 18.5z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1.2"/>`;
+            const cloudDark = `<path d="M7.5 18.5h9.8a4.2 4.2 0 00.5-8.38A5.5 5.5 0 007.1 8.8 3.8 3.8 0 007.5 18.5z" fill="#94A3B8" stroke="#64748B" stroke-width="1.2"/>`;
+            const rainDrops = `<g stroke="#0284C7" stroke-width="2" stroke-linecap="round"><path d="M8.5 19.5l-1 2.2M12 19.5l-1 2.2M15.5 19.5l-1 2.2"/></g>`;
+            const snowFlakes = `<g fill="#38BDF8"><circle cx="8.5" cy="20.5" r="1.4"/><circle cx="12" cy="21.5" r="1.4"/><circle cx="15.5" cy="20.5" r="1.4"/></g>`;
+            const bolt = `<path d="M13 11.5l-3.2 5h2.6l-1.2 5 4.8-6.2h-2.7L13 11.5z" fill="#FACC15" stroke="#D97706" stroke-width="0.9" stroke-linejoin="round"/>`;
+
+            let body = cloud;
+            if (code === 0) {
+                body = sun;
+            } else if (code === 1 || code === 2) {
+                body = `<g transform="translate(1.5,-1.5) scale(0.72)">${sun}</g>${cloud}`;
+            } else if (code === 3) {
+                body = cloudDark;
+            } else if (code === 45) {
+                body = `${cloud}<g stroke="#64748B" stroke-width="1.8" stroke-linecap="round"><path d="M6 20.5h12M8 23h8"/></g>`;
+            } else if (code === 51 || code === 80) {
+                body = `<g transform="translate(2,-2) scale(0.62)">${sun}</g>${cloud}${rainDrops}`;
+            } else if (code === 61 || code === 63) {
+                body = `${cloudDark}${rainDrops}`;
+            } else if (code === 65) {
+                body = `${cloudDark}${rainDrops}${bolt}`;
+            } else if (code === 71 || code === 73 || code === 75) {
+                body = `${cloud}${snowFlakes}`;
+            } else if (code === 95) {
+                body = `${cloudDark}${bolt}`;
+            }
+
+            return `<svg class="inline-block shrink-0 ${cls}" viewBox="0 0 24 24" fill="none" aria-hidden="true">${body}</svg>`;
         }
 
         const CACHE_TTL_MS = 15 * 60 * 1000;
@@ -496,13 +612,13 @@
                         </div>
                         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="day-tabs">
                             ${visibleDays.map((d, i) => `
-                                <button data-idx="${i}" class="day-tab shrink-0 px-3.5 py-2.5 rounded-2xl border text-left transition ${i === 0 ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'}">
-                                    <div class="text-xs font-semibold opacity-90">${formatForecastDateUk(d.date).split('. ')[1] || ''}</div>
-                                    <div class="text-sm font-bold">${d.date.slice(8, 10)}.${d.date.slice(5, 7)}</div>
-                                    <div class="flex items-center gap-1.5 mt-1">
-                                        ${getWeatherIcon(d.code, 'text-base')}
-                                        <span class="text-xs font-semibold">${fmtT(d.tMin)} / ${fmtT(d.tMax)}</span>
-                                    </div>
+                        <div class="flex gap-2 ${days === 7 ? 'grid grid-flow-col auto-cols-[minmax(108px,1fr)] sm:grid-cols-7 sm:auto-cols-fr overflow-x-auto' : 'overflow-x-auto'} no-scrollbar pb-2" id="day-tabs">
+                            ${visibleDays.map((d, i) => `
+                                <button data-idx="${i}" class="day-tab shrink-0 min-w-[104px] sm:min-w-0 w-full px-3 py-3.5 sm:px-2.5 sm:py-4 rounded-2xl border text-center flex flex-col items-center justify-between gap-1.5 transition ${i === 0 ? 'bg-sky-600 text-white border-sky-600 shadow-md ring-2 ring-sky-200' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300'}">
+                                    <div class="text-xs sm:text-[13px] font-bold tracking-wide uppercase ${i === 0 ? 'text-sky-100' : 'text-slate-500'}">${(formatForecastDateUk(d.date).split('. ')[1] || '').slice(0, 3)}</div>
+                                    <div class="text-base sm:text-lg font-extrabold leading-none">${d.date.slice(8, 10)}.${d.date.slice(5, 7)}</div>
+                                    <div class="my-0.5">${getWeatherIcon(d.code, 'text-2xl sm:text-3xl')}</div>
+                                    <div class="text-xs sm:text-sm font-bold whitespace-nowrap">${fmtT(d.tMin)} / ${fmtT(d.tMax)}</div>
                                 </button>
                             `).join('')}
                         </div>
@@ -515,7 +631,7 @@
                 btn.onclick = () => {
                     activeDayIdx = Number(btn.dataset.idx);
                     document.querySelectorAll('.day-tab').forEach((b, idx) => {
-                        b.className = `day-tab shrink-0 px-3.5 py-2.5 rounded-2xl border text-left transition ${idx === activeDayIdx ? 'bg-sky-600 text-white border-sky-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'}`;
+                        b.className = `day-tab shrink-0 min-w-[104px] sm:min-w-0 w-full px-3 py-3.5 sm:px-2.5 sm:py-4 rounded-2xl border text-center flex flex-col items-center justify-between gap-1.5 transition ${idx === activeDayIdx ? 'bg-sky-600 text-white border-sky-600 shadow-md ring-2 ring-sky-200' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50 hover:border-sky-300'}`;
                     });
                     const chosen = visibleDays[activeDayIdx];
                     document.getElementById('day-breakdown-title').textContent = formatForecastDateUk(chosen.date);
@@ -613,9 +729,69 @@
         }
 
         function renderOblasts() {
-            const grouped = {};
-            CITIES_UA.forEach(c => (grouped[c.oblast] = grouped[c.oblast] || []).push(c));
-            root.innerHTML = `<div class="fade-in grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${Object.keys(grouped).map(ob => `<div class="glass-card rounded-2xl p-5"><h2 class="font-bold mb-2">${ob}</h2>${grouped[ob].map(c => `<a href="#/pogoda/${c.slug}" class="block py-1 text-sm text-sky-700 hover:underline">${c.name_uk}</a>`).join('')}</div>`).join('')}</div>`;
+            const cities50k = CITIES_UA.filter(c => c.population >= 50000);
+            root.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <div class="glass-card rounded-3xl p-6">
+                        <h1 class="text-2xl font-extrabold">Регіони України (24 області + АР Крим)</h1>
+                        <p class="text-sm text-slate-600 mt-1">У списку враховано усі 25 адміністративних регіонів України та міста з населенням 50 000+.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${REGIONS_UA.map(ob => {
+                            const list = cities50k.filter(c => c.oblast === ob).sort((a, b) => b.population - a.population);
+                            return `
+                                <div class="glass-card rounded-2xl p-5 flex flex-col">
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <h2 class="font-bold text-slate-900">${ob}</h2>
+                                        <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">${list.length}</span>
+                                    </div>
+                                    ${list.length ? list.map(c => `
+                                        <a href="#/pogoda/${c.slug}" class="flex items-center justify-between py-1.5 text-sm text-sky-700 hover:underline border-b border-slate-100 last:border-0">
+                                            <span>${c.name_uk}</span>
+                                            <span class="text-xs text-slate-400">${Math.round(c.population / 1000)} тис.</span>
+                                        </a>
+                                    `).join('') : '<div class="text-xs text-slate-400">Міста 50 тис.+ уточнюються</div>'}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>`;
+        }
+
+        function renderCitiesList() {
+            const cities50k = CITIES_UA
+                .filter(c => c.population >= 50000)
+                .sort((a, b) => b.population - a.population);
+            root.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <div class="glass-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h1 class="text-2xl font-extrabold">Міста України (населення понад 50 000)</h1>
+                            <p class="text-sm text-slate-600 mt-1">Усього у переліку: <strong>${cities50k.length}</strong> міст. Натисніть на місто, щоб відкрити прогноз на 7 та 14 днів.</p>
+                        </div>
+                        <input id="cities-filter" type="text" placeholder="Фільтр за назвою або областю..." class="px-4 py-2 text-sm rounded-xl border border-slate-200 bg-white w-full sm:w-72 outline-none focus:border-sky-500">
+                    </div>
+                    <div id="cities-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        ${cities50k.map(c => `
+                            <a href="#/pogoda/${c.slug}" class="city-card glass-card rounded-2xl p-4 flex items-center justify-between hover:border-sky-300 transition" data-search="${escapeHtml((c.name_uk + ' ' + c.oblast).toLowerCase())}">
+                                <div>
+                                    <div class="font-bold text-slate-900">${c.name_uk}</div>
+                                    <div class="text-xs text-slate-500">${c.oblast}</div>
+                                </div>
+                                <div class="text-xs font-semibold text-sky-700 bg-sky-50 px-2.5 py-1 rounded-lg">${c.population.toLocaleString('uk-UA')}</div>
+                            </a>
+                        `).join('')}
+                    </div>
+                </div>`;
+            const inp = document.getElementById('cities-filter');
+            if (inp) {
+                inp.oninput = () => {
+                    const q = inp.value.trim().toLowerCase();
+                    document.querySelectorAll('#cities-grid .city-card').forEach(el => {
+                        el.classList.toggle('hidden', q && !el.dataset.search.includes(q));
+                    });
+                };
+            }
         }
 
         function renderAbout() {
@@ -634,3 +810,51 @@
             };
             res.onclick = () => { res.classList.add('hidden'); inp.value = ''; };
         }
+
+        function route() {
+            try {
+                const h = location.hash.replace(/^#/, '') || '/';
+                const mobileMenu = document.getElementById('mobile-menu');
+                if (mobileMenu) mobileMenu.classList.add('hidden');
+                if (h === '/') renderHome();
+                else if (h === '/mista') renderCitiesList();
+                else if (h === '/oblasti') renderOblasts();
+                else if (h === '/statti') renderArticles();
+                else if (h.startsWith('/statti/')) renderSingleArticle(h.split('/')[2]);
+                else if (h === '/admin') renderAdmin();
+                else if (h === '/pro-sait') renderAbout();
+                else if (h.startsWith('/pogoda/')) {
+                    const p = h.split('/');
+                    renderCity(p[2] || 'ivano-frankivsk', p[3] === 'na-14-dniv' ? 14 : 7);
+                } else renderHome();
+            } catch (err) {
+                // Очищаємо можливий пошкоджений кеш погоди й показуємо діагностику
+                try {
+                    Object.keys(localStorage)
+                        .filter(k => k.startsWith('ua_weather_cache_'))
+                        .forEach(k => localStorage.removeItem(k));
+                } catch {}
+                root.innerHTML = `
+                    <div class="glass-card rounded-3xl p-6 max-w-xl mx-auto text-center space-y-3">
+                        <h1 class="text-xl font-bold text-rose-700">Помилка завантаження сторінки</h1>
+                        <p class="text-sm text-slate-600">${escapeHtml(err?.message || 'Невідома помилка скрипта')}</p>
+                        <button onclick="location.reload()" class="px-4 py-2 rounded-xl bg-sky-600 text-white text-sm font-semibold">Перезавантажити</button>
+                    </div>`;
+            }
+        }
+
+        window.addEventListener('hashchange', route);
+        function initApp() {
+            try { bindSearch(); } catch {}
+            const btn = document.getElementById('mobile-menu-btn');
+            if (btn) btn.onclick = () => document.getElementById('mobile-menu')?.classList.toggle('hidden');
+            route();
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
